@@ -1,0 +1,201 @@
+{
+  "destinations": [
+    {
+      "id": 2,
+      "name": "Goa",
+      "region": "Western India",
+      "description": "A coastal escape with beach walks, heritage streets and local food.",
+      "season": "Winter",
+      "category": "Beach",
+      "daily_cost": 3500.0,
+      "duration": 4,
+      "activities": "Beach,Food,Culture",
+      "attractions": "Fontainhas,Palolem Beach,Fort Aguada",
+      "image": "coast.jpg",
+      "active": true
+    },
+    {
+      "id": 4,
+      "name": "Jaipur",
+      "region": "Rajasthan, India",
+      "description": "Explore pink sandstone architecture, royal courtyards and colorful markets.",
+      "season": "Winter",
+      "category": "Culture",
+      "daily_cost": 3000.0,
+      "duration": 3,
+      "activities": "Culture,Food,Shopping",
+      "attractions": "Amber Fort,City Palace,Hawa Mahal",
+      "image": "city.jpg",
+      "active": true
+    },
+    {
+      "id": 1,
+      "name": "Manali",
+      "region": "Himachal Pradesh, India",
+      "description": "Pine forests, mountain trails and slow mornings in the Himalayas.",
+      "season": "Summer",
+      "category": "Adventure",
+      "daily_cost": 2800.0,
+      "duration": 5,
+      "activities": "Hiking,Photography,Nature",
+      "attractions": "Solang Valley,Old Manali,Jogini Falls",
+      "image": "mountains.jpg",
+      "active": true
+    },
+    {
+      "id": 3,
+      "name": "Munnar",
+      "region": "Kerala, India",
+      "description": "Rolling tea gardens, misty viewpoints and peaceful hill-country stays.",
+      "season": "Monsoon",
+      "category": "Nature",
+      "daily_cost": 2600.0,
+      "duration": 3,
+      "activities": "Nature,Photography,Relaxation",
+      "attractions": "Tea Museum,Mattupetty Dam,Top Station",
+      "image": "mountains.jpg",
+      "active": true
+    },
+    {
+      "id": 6,
+      "name": "Rishikesh",
+      "region": "Uttarakhand, India",
+      "description": "Riverside walks, yoga and outdoor adventures in the Himalayan foothills.",
+      "season": "Autumn",
+      "category": "Adventure",
+      "daily_cost": 2200.0,
+      "duration": 3,
+      "activities": "Adventure,Nature,Wellness",
+      "attractions": "Triveni Ghat,Beatles Ashram,Neer Garh Falls",
+      "image": "mountains.jpg",
+      "active": true
+    },
+    {
+      "id": 5,
+      "name": "Udaipur",
+      "region": "Rajasthan, India",
+      "description": "Lakeside sunsets, palaces and unhurried walks through the old city.",
+      "season": "Autumn",
+      "category": "Relaxation",
+      "daily_cost": 3200.0,
+      "duration": 3,
+      "activities": "Culture,Relaxation,Photography",
+      "attractions": "Lake Pichola,City Palace,Saheliyon Ki Bari",
+      "image": "city.jpg",
+      "active": true
+    }
+  ],
+  "trips": [
+    {
+      "id": 1,
+      "user_id": 2,
+      "destination_id": 2,
+      "title": "Goa by the sea",
+      "start_date": "2027-01-20",
+      "end_date": "2027-01-22",
+      "people": 2,
+      "interests": "Food",
+      "budget": 28000.0,
+      "status": "PLANNED",
+      "created_at": "2026-12-12 17:09:53.225323",
+      "itinerary": [
+        {
+          "id": 1,
+          "trip_id": 1,
+          "day_number": 1,
+          "time_slot": "09:00",
+          "title": "Fontainhas",
+          "note": "Suggested stop. Check opening hours and local conditions before travel."
+        },
+        {
+          "id": 2,
+          "trip_id": 1,
+          "day_number": 2,
+          "time_slot": "09:00",
+          "title": "Palolem Beach",
+          "note": "Suggested stop. Check opening hours and local conditions before travel."
+        },
+        {
+          "id": 3,
+          "trip_id": 1,
+          "day_number": 3,
+          "time_slot": "09:00",
+          "title": "Fort Aguada",
+          "note": "Suggested stop. Check opening hours and local conditions before travel."
+        }
+      ],
+      "expenses": [],
+      "packing": [
+        {
+          "id": 1,
+          "trip_id": 1,
+          "category": "Clothes",
+          "label": "Comfortable clothes",
+          "packed": false
+        },
+        {
+          "id": 2,
+          "trip_id": 1,
+          "category": "Documents",
+          "label": "ID and travel reservations",
+          "packed": false
+        },
+        {
+          "id": 3,
+          "trip_id": 1,
+          "category": "Toiletries",
+          "label": "Toothbrush and personal care",
+          "packed": false
+        },
+        {
+          "id": 4,
+          "trip_id": 1,
+          "category": "Electronics",
+          "label": "Phone charger and power bank",
+          "packed": false
+        },
+        {
+          "id": 5,
+          "trip_id": 1,
+          "category": "Season essentials",
+          "label": "Warm layers",
+          "packed": false
+        }
+      ]
+    }
+  ],
+  "wishlist": [],
+  "memories": [],
+  "feedback": [],
+  "settings": {
+    "announcement": "Your next chapter starts somewhere new.",
+    "registration_enabled": "true",
+    "support_email": "support@example.com"
+  },
+  "users": [
+    {
+      "id": 2,
+      "name": "Riya",
+      "email": "riya@example.test",
+      "role": "CLIENT",
+      "active": true,
+      "created_at": "2026-12-12 17:08:59.347647",
+      "demo": "RoamStudio123!"
+    },
+    {
+      "id": 1,
+      "name": "Administrator",
+      "email": "admin@example.test",
+      "role": "ADMIN",
+      "active": true,
+      "created_at": "2026-12-12 17:07:26.545441",
+      "demo": "RoamStudio123!"
+    }
+  ],
+  "next": 100,
+  "bookings": [],
+  "packages": [],
+  "hotels": [],
+  "transport": [],
+  "audit": []
+}

@@ -10,3 +10,4 @@ release/
 .chart-data*
 .presentation-build/
 *.tmp
+dist/

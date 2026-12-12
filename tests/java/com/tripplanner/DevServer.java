@@ -62,9 +62,10 @@ public final class DevServer {
             password = "";
         }
 
-        Tomcat server = start(8080, url, user, password);
+        int port = Integer.parseInt(Database.env("PORT", "8080"));
+        Tomcat server = start(port, url, user, password);
         String dbInfo = isMySql ? "configured MySQL database" : "local H2 development data";
-        System.out.println("Trip Planner: http://127.0.0.1:8080 (" + dbInfo + ")");
+        System.out.println("Trip Planner: http://127.0.0.1:" + port + " (" + dbInfo + ")");
         server.getServer().await();
     }
 }

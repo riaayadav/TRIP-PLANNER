@@ -32,81 +32,21 @@ const state = {
 };
 
 // =============================================================================
-// 1.1 LOCAL STORAGE CACHE ENGINE (Stale-While-Revalidate & Instant Render)
-// =============================================================================
-
-const CACHE_TTL = {
-  SESSION: 15 * 60 * 1000,   // 15 minutes
-  DATA: 10 * 60 * 1000,      // 10 minutes
-  PACKAGES: 15 * 60 * 1000,  // 15 minutes
-  TRIP: 10 * 60 * 1000,      // 10 minutes
-  ADMIN: 5 * 60 * 1000,      // 5 minutes
-};
-
-const roamCache = {
-  get(key, maxAge = null) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return null;
-      const entry = JSON.parse(raw);
-      if (!entry || typeof entry !== 'object' || !('v' in entry)) return null;
-      const age = Date.now() - (entry.t || 0);
-      const isStale = maxAge !== null && age > maxAge;
-      return { data: entry.v, isStale, age };
-    } catch (e) {
-      return null;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify({ v: value, t: Date.now() }));
-    } catch (e) {
-      try {
-        // Safe eviction of old cached trips if localStorage quota is exceeded
-        const toRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (k && k.startsWith('roam_trip_')) toRemove.push(k);
-        }
-        toRemove.forEach((k) => localStorage.removeItem(k));
-        localStorage.setItem(key, JSON.stringify({ v: value, t: Date.now() }));
-      } catch (err) {}
-    }
-  },
-  remove(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {}
-  },
-  clearUserData() {
-    try {
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.startsWith('roam_')) keysToRemove.push(k);
-      }
-      keysToRemove.forEach((k) => localStorage.removeItem(k));
-    } catch (e) {}
-  },
-};
-window.roamCache = roamCache;
-
-function saveCompareState() {
-  try {
-    roamCache.set('roam_compare_cache', [...state.compare]);
-  } catch (e) {}
+// Only comparison selections survive a reload. Never persist personal API responses.
+function clearSelections() {
+  state.compare.clear();
+  try { sessionStorage.removeItem('roam_compare_cache'); } catch {}
 }
-
+function saveCompareState() {
+  try { sessionStorage.setItem('roam_compare_cache', JSON.stringify([...state.compare])); } catch {}
+}
 function loadCompareState() {
   try {
-    const cached = roamCache.get('roam_compare_cache');
-    if (cached && Array.isArray(cached.data)) {
-      state.compare = new Set(cached.data.map(Number));
-    }
-  } catch (e) {}
+    const ids = JSON.parse(sessionStorage.getItem('roam_compare_cache'));
+    if (Array.isArray(ids)) state.compare = new Set(ids.map(Number));
+  } catch {}
 }
 
-// =============================================================================
 // 2. DATA FORMATTING & STRING UTILITIES
 // =============================================================================
 
@@ -208,7 +148,7 @@ async function api(path, body) {
       state.packages = null;
       state.compare.clear();
       state.csrf = '';
-      roamCache.clearUserData();
+      clearSelections();
       try {
         const fresh = await fetch('api/session', { credentials: 'same-origin' });
         if (fresh.ok) state.csrf = (await fresh.json()).csrf;
@@ -221,14 +161,10 @@ async function api(path, body) {
 }
 
 /**
- * Refreshes main dashboard data from /api/data and updates LocalStorage cache.
+ * Fetch the dashboard after session validation and mutations.
  */
-async function refresh(isBackground = false) {
-  const fresh = await api('data');
-  const hasChanged = JSON.stringify(state.data) !== JSON.stringify(fresh);
-  state.data = fresh;
-  roamCache.set('roam_data_cache', fresh);
-  return hasChanged;
+async function refresh() {
+  state.data = await api("data");
 }
 
 // =============================================================================
@@ -788,95 +724,25 @@ async function render() {
         'admin-bookings',
       ].includes(page)
     ) {
-      const cachedAdminPkg = roamCache.get('roam_admin_packages_cache', CACHE_TTL.ADMIN);
-      if (cachedAdminPkg?.data) {
-        state.packages = cachedAdminPkg.data;
-        content = operationPage(page);
-        if (cachedAdminPkg.isStale) {
-          api('admin/packages').then((fresh) => {
-            if (JSON.stringify(fresh) !== JSON.stringify(state.packages)) {
-              state.packages = fresh;
-              roamCache.set('roam_admin_packages_cache', fresh);
-              const cur = currentRoute().split('?')[0];
-              if (['operations','admin-packages','admin-hotels','admin-transport','admin-bookings'].includes(cur)) {
-                shell(operationPage(cur));
-              }
-            }
-          }).catch(() => {});
-        }
-      } else {
-        state.packages = await api('admin/packages');
-        roamCache.set('roam_admin_packages_cache', state.packages);
-        content = operationPage(page);
-      }
+      const result = await api('admin/packages');
+      if (generation !== renderGeneration) return;
+      state.packages = result;
+      content = operationPage(page);
     } else if (['packages', 'bookings'].includes(page)) {
-      const cachedPkg = roamCache.get('roam_packages_cache', CACHE_TTL.PACKAGES);
-      if (cachedPkg?.data) {
-        state.packages = cachedPkg.data;
-        content = page === 'packages' ? packageCards() : clientBookings();
-        if (cachedPkg.isStale) {
-          api('packages').then((fresh) => {
-            if (JSON.stringify(fresh) !== JSON.stringify(state.packages)) {
-              state.packages = fresh;
-              roamCache.set('roam_packages_cache', fresh);
-              const cur = currentRoute().split('?')[0];
-              if (['packages', 'bookings'].includes(cur)) {
-                shell(cur === 'packages' ? packageCards() : clientBookings());
-              }
-            }
-          }).catch(() => {});
-        }
-      } else {
-        state.packages = await api('packages');
-        roamCache.set('roam_packages_cache', state.packages);
-        content = page === 'packages' ? packageCards() : clientBookings();
-      }
+      const result = await api('packages');
+      if (generation !== renderGeneration) return;
+      state.packages = result;
+      content = page === 'packages' ? packageCards() : clientBookings();
     } else if (['itinerary', 'budget', 'packing'].includes(page) && id) {
-      const tripKey = 'roam_trip_' + id;
-      const cachedTrip = roamCache.get(tripKey, CACHE_TTL.TRIP);
-      if (cachedTrip?.data) {
-        state.trip = cachedTrip.data;
-        content = tripPage(state.trip, page);
-        if (cachedTrip.isStale) {
-          api('trip?id=' + encodeURIComponent(id)).then((fresh) => {
-            if (JSON.stringify(fresh) !== JSON.stringify(state.trip)) {
-              state.trip = fresh;
-              roamCache.set(tripKey, fresh);
-              const [curPage, curId] = currentRoute().split('?')[0].split('/');
-              if (['itinerary', 'budget', 'packing'].includes(curPage) && curId === String(id)) {
-                shell(tripPage(state.trip, curPage));
-              }
-            }
-          }).catch(() => {});
-        }
-      } else {
-        state.trip = await api('trip?id=' + encodeURIComponent(id));
-        roamCache.set(tripKey, state.trip);
-        content = tripPage(state.trip, page);
-      }
+      const result = await api('trip?id=' + encodeURIComponent(id));
+      if (generation !== renderGeneration) return;
+      state.trip = result;
+      content = tripPage(result, page);
     } else if (page === 'admin') {
-      const adminKey = 'roam_admin_' + query;
-      const cachedAdmin = roamCache.get(adminKey, CACHE_TTL.ADMIN);
-      if (cachedAdmin?.data) {
-        state.admin = cachedAdmin.data;
-        content = admin();
-        if (cachedAdmin.isStale) {
-          api('admin?' + query).then((fresh) => {
-            if (JSON.stringify(fresh) !== JSON.stringify(state.admin)) {
-              state.admin = fresh;
-              roamCache.set(adminKey, fresh);
-              const [curPage, curQuery = ''] = currentRoute().split('?');
-              if (curPage === 'admin' && curQuery === query) {
-                shell(admin());
-              }
-            }
-          }).catch(() => {});
-        }
-      } else {
-        state.admin = await api('admin?' + query);
-        roamCache.set(adminKey, state.admin);
-        content = admin();
-      }
+      const result = await api('admin?' + query);
+      if (generation !== renderGeneration) return;
+      state.admin = result;
+      content = admin();
     } else {
       const pages = {
         home,
@@ -922,67 +788,25 @@ async function render() {
     toast(e.message, true);
   }
 }
-/**
- * Bootstraps the application on initial page load with LocalStorage Caching & Stale-While-Revalidate:
- * 1. Instantly hydrates state from LocalStorage cache (0ms perceived load time).
- * 2. Paints the cached view immediately without waiting for server response.
- * 3. Quietly validates session and refreshes data in the background.
- */
 async function start() {
-  loadCompareState();
-  const cachedSession = roamCache.get('roam_session_cache', CACHE_TTL.SESSION);
-  const cachedData = roamCache.get('roam_data_cache', CACHE_TTL.DATA);
-  let renderedFromCache = false;
-
-  // Step 1: Instant LocalStorage hydration (0 ms render)
-  if (cachedSession?.data?.user) {
-    state.user = cachedSession.data.user;
-    state.csrf = cachedSession.data.csrf || '';
-    if (cachedData?.data) {
-      state.data = cachedData.data;
-      renderedFromCache = true;
-      try {
-        await render();
-      } catch (err) {}
-    }
-  } else {
-    // If not signed in and on public route, render landing immediately in 0ms
-    const route = currentRoute().split('?')[0];
-    if (['home', 'welcome', ''].includes(route)) {
-      landing();
-      renderedFromCache = true;
-    }
-  }
-
-  // Step 2: Background Revalidation (Non-blocking)
+  // Remove data left by earlier releases before validating the current session.
   try {
-    const s = await api('session');
-    const userChanged = JSON.stringify(state.user) !== JSON.stringify(s.user);
-    state.user = s.user;
-    state.csrf = s.csrf;
-    roamCache.set('roam_session_cache', s);
-
-    if (state.user) {
-      const dataChanged = await refresh(true);
-      if (!renderedFromCache || userChanged || dataChanged) {
-        await render();
-      }
-    } else {
-      if (cachedSession?.data?.user) {
-        roamCache.clearUserData();
-        state.data = null;
-        state.trip = null;
-        await render();
-      } else if (!renderedFromCache) {
-        await render();
-      }
-    }
+    for (const key of Object.keys(localStorage))
+      if (/^roam_(session_cache|data_cache|packages_cache|admin_.*|trip_.*|compare_cache)$/.test(key))
+        localStorage.removeItem(key);
+  } catch {}
+  loadCompareState();
+  try {
+    const session = await api('session');
+    state.user = session.user;
+    state.csrf = session.csrf;
+    state.data = state.trip = state.admin = state.packages = null;
+    if (state.user) await refresh();
+    else clearSelections();
+    await render();
   } catch (e) {
-    if (!renderedFromCache) {
-      if (['home', 'welcome'].includes(currentRoute().split('?')[0])) landing();
-      else app.innerHTML = empty('We couldn’t connect', escapeHtml(e.message));
-      toast(e.message, true);
-    }
+    app.innerHTML = empty('We couldn’t connect', escapeHtml(e.message));
+    toast(e.message, true);
   }
 }
 
@@ -1069,11 +893,6 @@ function destinationForm(d = {}) {
 async function mutation(path, body, message = 'Saved.') {
   await api(path, body);
   if (modal.open) modal.close();
-  if (state.trip?.id) {
-    roamCache.remove('roam_trip_' + state.trip.id);
-  }
-  roamCache.remove('roam_packages_cache');
-  roamCache.remove('roam_admin_packages_cache');
   await refresh();
   await render();
   toast(message);
@@ -1125,7 +944,7 @@ document.addEventListener('click', async (event) => {
         state.admin = null;
         state.compare.clear();
         state.authMode = 'login';
-        roamCache.clearUserData();
+        clearSelections();
         location.hash = 'welcome';
         landing();
         toast('You have been signed out.');
@@ -1299,7 +1118,7 @@ document.addEventListener('submit', async (event) => {
   try {
     if (await packageSubmit(type, body, form)) return;
     if (type === 'login' || type === 'register') {
-      roamCache.clearUserData();
+      clearSelections();
       await api(type, body);
       location.hash = 'home';
       await start();
@@ -1334,7 +1153,6 @@ document.addEventListener('submit', async (event) => {
     }
     if (type === 'trip') {
       const result = await api('trip', body);
-      roamCache.remove('roam_trip_' + result.id);
       await refresh();
       location.hash = 'itinerary/' + result.id;
       await render();
@@ -1345,14 +1163,13 @@ document.addEventListener('submit', async (event) => {
       await api('profile', body);
       const session = await api('session');
       state.user = session.user;
-      roamCache.set('roam_session_cache', session);
       await render();
       toast('Profile updated.');
       return;
     }
     if (type === 'password') {
       await api('password', body);
-      roamCache.clearUserData();
+      clearSelections();
       await start();
       toast('Password changed. Sign in with your new password.');
       return;

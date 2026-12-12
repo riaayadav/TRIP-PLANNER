@@ -1,3 +1,28 @@
+# TRIP-PLANNER
+
+[Browser demo](https://riaayadav.github.io/TRIP-PLANNER/) · [Source](https://github.com/riaayadav/TRIP-PLANNER)
+
+The Pages edition uses the same interface as the Java application. Explore both roles using the demo buttons. Data stays in IndexedDB on this browser. All local profiles share one sandbox. Use sample details only. Sign out and select Reset demo to restore the examples. The Java version below provides server sessions and a shared SQL database.
+
+## Build and test the Pages edition
+
+Run these commands from the repository root with Python 3 and Node.js installed.
+
+~~~sh
+python pages/build.py dist/TRIP-PLANNER
+python -m http.server 8193 --bind 127.0.0.1 --directory dist
+~~~
+
+Visit http://127.0.0.1:8193/TRIP-PLANNER/ in a modern browser. In another terminal run the mobile smoke tests with Playwright and Chromium.
+
+~~~sh
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node pages/smoke.cjs
+~~~
+
+The gh-pages branch contains only the built static files. Select that branch and the root folder in Settings → Pages. Rebuild and republish the branch after changing the application.
+
 # Roam — Trip Planner
 
 A Java MVC travel planner with a personal traveler dashboard and a separate administration workspace. Built with Java 17, Jakarta Servlets 6, JSP, JDBC/MySQL, Bootstrap 5.3.8, HTML, CSS and vanilla JavaScript. No Spring, React or Node server is required.
