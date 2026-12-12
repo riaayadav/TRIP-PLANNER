@@ -21,7 +21,7 @@ npx playwright install chromium
 node pages/smoke.cjs
 ~~~
 
-The gh-pages branch contains only the built static files. Select that branch and the root folder in Settings → Pages. Rebuild and republish the branch after changing the application.
+The gh-pages branch contains only the built static files. Select that branch and the root folder in Settings → Pages. Rebuild after changing the application. Preserve the Closet-Queen subdirectory when updating the site, as it hosts the [Closet Queen demo](https://riaayadav.github.io/TRIP-PLANNER/Closet-Queen/).
 
 # Roam — Trip Planner
 
